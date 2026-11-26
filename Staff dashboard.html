@@ -1,0 +1,658 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Clinic Dashboard</title>
+  <style>
+    :root {
+      --ink:#173f38; --muted:#71847c; --green:#0b765f; --green-dark:#075b4b;
+      --paper:#f8f9f4; --panel:#eef3ed; --line:#dfe7e1; --white:#fff;
+    }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--paper); color:var(--ink); font-family:Inter,"Segoe UI",Arial,sans-serif; }
+    button, input { font:inherit; }
+    button, a { -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
+    a { color:inherit; text-decoration:none; }
+    .app { min-height:100vh; display:grid; grid-template-columns:248px minmax(0,1fr); }
+    .sidebar { position:sticky; top:0; height:100vh; display:flex; flex-direction:column; padding:24px 18px; background:#173f38; color:#fff; }
+    .brand { display:flex; align-items:center; gap:10px; padding:4px 8px 28px; font-size:17px; font-weight:800; }
+    .brand-mark { width:38px; height:38px; display:grid; place-items:center; border-radius:10px; background:#d8eadd; color:var(--green); font-size:22px; }
+    .nav { display:grid; gap:5px; }
+    .nav-button { min-height:46px; display:flex; align-items:center; gap:12px; width:100%; border:0; border-radius:8px; padding:0 12px; background:transparent; color:#dbe9e3; text-align:left; cursor:pointer; }
+    .nav-button:hover { background:rgba(255,255,255,.08); }
+    .nav-button.active { background:#e6eee8; color:#173f38; font-weight:800; }
+    .nav-button:focus-visible, a:focus-visible, button:focus-visible, input:focus-visible { outline:3px solid #78b9a1; outline-offset:2px; }
+    .sidebar-footer { margin-top:auto; }
+    .switch-link { display:block; padding:10px 12px; color:#bcd0c7; font-size:13px; }
+    .main { min-width:0; padding:28px 34px 48px; }
+    .topbar { display:flex; align-items:center; justify-content:space-between; gap:20px; margin-bottom:24px; }
+    .topbar h1 { margin:0; font-size:28px; letter-spacing:-.4px; text-wrap:balance; }
+    .topbar p { margin:5px 0 0; color:var(--muted); }
+    .role-badge { border:1px solid var(--line); border-radius:999px; padding:8px 12px; background:#fff; color:var(--green); font-size:13px; font-weight:800; }
+    .view { display:none; }
+    .view.active { display:block; }
+    .stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin-bottom:18px; }
+    .stat, .card { border:1px solid var(--line); border-radius:12px; background:var(--white); }
+    .stat { padding:18px; }
+    .stat-label { color:var(--muted); font-size:13px; }
+    .stat-value { margin-top:7px; font-size:30px; font-weight:800; font-variant-numeric:tabular-nums; }
+    .grid { display:grid; grid-template-columns:minmax(0,1.45fr) minmax(260px,.55fr); gap:18px; }
+    .card { padding:20px; }
+    .card h2 { margin:0 0 16px; font-size:18px; }
+    .table-wrap { overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; font-size:14px; }
+    th, td { padding:12px 10px; border-bottom:1px solid #edf1ed; text-align:left; white-space:nowrap; }
+    th { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.5px; }
+    .empty { color:var(--muted); text-align:center; padding:28px 10px; }
+    .quick-actions { display:grid; gap:10px; }
+    .action-link { display:flex; align-items:center; justify-content:space-between; min-height:54px; border:1px solid var(--line); border-radius:9px; padding:12px 14px; background:var(--panel); font-weight:800; }
+    .action-link:hover { border-color:#a9cbbd; background:#e5eee7; }
+    .action-link span:last-child { color:var(--green); }
+    .status-banner { display:none; margin-bottom:18px; border:1px solid #b9d7c8; border-radius:9px; padding:12px 14px; background:#edf7f1; color:#31584f; }
+    .status-banner.show { display:block; }
+    .form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+    label { display:grid; gap:7px; font-size:13px; font-weight:800; }
+    input { min-height:46px; width:100%; border:1px solid #bfcfc6; border-radius:8px; padding:9px 11px; background:#fff; }
+    .primary-button { min-height:46px; border:0; border-radius:8px; padding:0 18px; background:var(--green); color:#fff; font-weight:800; cursor:pointer; }
+    .primary-button:hover { background:var(--green-dark); }
+    .primary-button:disabled { cursor:wait; opacity:.65; }
+    .form-actions { grid-column:1/-1; display:flex; align-items:center; gap:12px; }
+    .form-status { color:#31584f; font-size:13px; }
+    .help-list { display:grid; gap:10px; }
+    .help-item { border:1px solid var(--line); border-radius:9px; padding:14px; }
+    .help-item strong { display:block; margin-bottom:5px; }
+    .help-item a { color:var(--green); font-weight:800; }
+    /* AMENDED: a few extra styles for the new parts (search box, patient file, status dots). Same colours as the original. */
+    .stats { grid-template-columns:repeat(4,minmax(0,1fr)); }
+    select, textarea { width:100%; border:1px solid #bfcfc6; border-radius:8px; padding:9px 11px; background:#fff; font:inherit; }
+    select { min-height:46px; }
+    textarea { min-height:80px; resize:vertical; }
+    .search-row { display:flex; gap:12px; margin-bottom:16px; }
+    .search-row input { flex:1; }
+    .small-button { min-height:34px; padding:0 12px; font-size:13px; margin-right:6px; }
+    .dot { display:inline-block; width:12px; height:12px; border-radius:50%; margin-right:8px; vertical-align:middle; }
+    .file-name { margin:0 0 6px; font-size:22px; }
+    .file-info { margin:0 0 4px; color:var(--muted); }
+    .locked { color:var(--muted); font-size:12px; }
+    .hidden-field { display:none; }
+    td.wrap { white-space:normal; min-width:200px; }
+    @media (max-width:980px) {
+      .app { grid-template-columns:210px minmax(0,1fr); }
+      .grid { grid-template-columns:1fr; }
+    }
+    @media (max-width:700px) {
+      .app { display:block; }
+      .sidebar { position:static; width:100%; height:auto; padding:14px; }
+      .brand { padding:4px 6px 12px; }
+      .nav { grid-template-columns:repeat(4,minmax(76px,1fr)); overflow-x:auto; }
+      .nav-button { justify-content:center; min-height:54px; padding:8px 6px; text-align:center; }
+      .nav-button span:last-child { display:none; }
+      .sidebar-footer { display:flex; justify-content:flex-end; margin-top:4px; }
+      .switch-link { padding:6px; }
+      .main { padding:20px 16px 36px; }
+      .topbar h1 { font-size:23px; }
+      .role-badge { display:none; }
+      .stats { grid-template-columns:1fr 1fr; }
+      .stats .stat:last-child { grid-column:1/-1; }
+      .form-grid { grid-template-columns:1fr; }
+      .form-actions { grid-column:1; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { scroll-behavior:auto !important; } }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" aria-label="Primary navigation">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">+</span><span>We Save Lives</span></div>
+      <nav class="nav">
+        <button class="nav-button active" type="button" data-view="overview"><span aria-hidden="true">⌂</span><span>Overview</span></button>
+        <button class="nav-button" type="button" data-view="patients"><span aria-hidden="true">♙</span><span>Patients</span></button>
+        <button class="nav-button" type="button" data-view="appointments"><span aria-hidden="true">▣</span><span>Appointments</span></button>
+        <button class="nav-button" type="button" data-view="prescriptions"><span aria-hidden="true">Rx</span><span>Prescriptions</span></button>
+        <button class="nav-button" type="button" data-view="feedback" id="feedbackNav"><span aria-hidden="true">★</span><span>Feedback</span></button>
+        <button class="nav-button" type="button" data-view="help"><span aria-hidden="true">?</span><span>Help</span></button>
+      </nav>
+      <div class="sidebar-footer"><button class="switch-link" id="logoutButton" type="button">Log Out</button></div>
+    </aside>
+
+    <main class="main" id="main-content">
+      <header class="topbar">
+        <div><h1 id="pageTitle">Clinic Overview</h1><p id="pageSubtitle">Monitor and manage clinic activity.</p></div>
+        <span class="role-badge" id="roleBadge">Staff Portal</span>
+      </header>
+      <div class="status-banner" id="statusBanner" role="status" aria-live="polite"></div>
+
+      <section class="view active" id="overview" aria-labelledby="pageTitle">
+        <div class="stats">
+          <div class="stat"><div class="stat-label">Registered Patients</div><div class="stat-value" id="patientCount">0</div></div>
+          <div class="stat"><div class="stat-label">Appointments</div><div class="stat-value" id="appointmentCount">0</div></div>
+          <div class="stat"><div class="stat-label">Confirmed</div><div class="stat-value" id="confirmedCount">0</div></div>
+          <div class="stat"><div class="stat-label">Patients Assisted Today</div><div class="stat-value" id="assistedCount">0</div></div>
+        </div>
+        <div class="grid">
+          <div class="card">
+            <h2>Recent Patients</h2>
+            <div class="table-wrap"><table><thead><tr><th>Patient ID</th><th>Name</th><th>Age</th><th>Contact</th></tr></thead><tbody id="recentPatients"><tr><td class="empty" colspan="4">Loading…</td></tr></tbody></table></div>
+          </div>
+          <aside class="card">
+            <h2>Quick Actions</h2>
+            <div class="quick-actions">
+              <button class="action-link" type="button" data-view-link="patient-register"><span>Register Patient</span><span>→</span></button>
+              <button class="action-link" type="button" data-view-link="appointment-register"><span>Book Appointment</span><span>→</span></button>
+              <button class="action-link" type="button" data-view-link="appointments"><span>View Schedule</span><span>→</span></button>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section class="view" id="patients" aria-labelledby="pageTitle">
+        <div class="card">
+          <h2>Patient Directory</h2>
+          <form id="searchForm" class="search-row">
+            <input id="searchBox" placeholder="Search by Patient ID or full name" autocomplete="off">
+            <button class="primary-button" type="submit">Search</button>
+          </form>
+          <div class="table-wrap"><table><thead><tr><th>Patient ID</th><th>Name</th><th>Age</th><th>Gender</th><th>Contact</th><th>Action</th></tr></thead><tbody id="patientDirectory"><tr><td class="empty" colspan="6">Loading…</td></tr></tbody></table></div>
+        </div>
+      </section>
+
+      <section class="view" id="patient-register" aria-labelledby="pageTitle">
+        <div class="card">
+          <h2>Register Patient</h2>
+          <form id="patientForm" class="form-grid">
+            <label>ID Number (13 digits)<input name="id_number" inputmode="numeric" maxlength="13" autocomplete="off" required></label>
+            <label>Full Name<input name="name" autocomplete="name" placeholder="Full name" required></label>
+            <label>Age<input name="age" type="number" min="0" max="150" inputmode="numeric" placeholder="30" required></label>
+            <label>Gender<input name="gender" autocomplete="off" placeholder="Example: Female"></label>
+            <label>Contact Number (10 digits)<input name="contact_number" inputmode="numeric" maxlength="10" required></label>
+            <label>Address<input name="address" autocomplete="street-address" required></label>
+            <label>Email<input name="contact_info" autocomplete="email" placeholder="patient@example.com"></label>
+            <div class="form-actions"><button class="primary-button" type="submit">Register Patient</button><span class="form-status" id="patientStatus" aria-live="polite"></span></div>
+          </form>
+        </div>
+      </section>
+
+      <section class="view" id="appointments" aria-labelledby="pageTitle">
+        <div class="card">
+          <h2>Appointment Schedule</h2>
+          <div class="table-wrap"><table><thead><tr id="appointmentHeader"><th>Patient ID</th><th>Date</th><th>Time</th><th>Doctor</th><th>Status</th><th>Action</th></tr></thead><tbody id="appointmentDirectory"><tr><td class="empty" colspan="6">Loading…</td></tr></tbody></table></div>
+        </div>
+      </section>
+
+      <section class="view" id="appointment-register" aria-labelledby="pageTitle">
+        <div class="card">
+          <h2>Book Appointment</h2>
+          <form id="appointmentForm" class="form-grid">
+            <label>Patient ID<input name="patient_id" autocomplete="off" placeholder="Example: 261100123" required></label>
+            <label>Appointment Date<input name="appointment_date" type="date" required></label>
+            <label>Appointment Time<input name="appointment_time" type="time" autocomplete="off" required></label>
+            <label>Doctor<select name="doctor" id="doctorSelect" required></select></label>
+            <div class="form-actions"><button class="primary-button" type="submit">Book Appointment</button><span class="form-status" id="appointmentStatus" aria-live="polite"></span></div>
+          </form>
+        </div>
+      </section>
+
+      <section class="view" id="prescriptions" aria-labelledby="pageTitle">
+        <div class="card" id="staffPrescriptionPanel">
+          <h2>Manage Prescriptions</h2>
+          <form id="prescriptionForm" class="form-grid">
+            <label>Patient ID<input name="patient_id" autocomplete="off" required></label>
+            <label>Medication<input name="medication" autocomplete="off" required></label>
+            <label>Dosage<input name="dosage" autocomplete="off" placeholder="Example: 10 mg"></label>
+            <label>Instructions<input name="instructions" autocomplete="off" placeholder="How to take it"></label>
+            <div class="form-actions"><button class="primary-button" type="submit">Add Prescription</button><span class="form-status" id="prescriptionStatus" aria-live="polite"></span></div>
+          </form>
+        </div>
+        <div class="card" style="margin-top:18px">
+          <h2>Prescription Records</h2>
+          <div class="table-wrap"><table><thead><tr id="prescriptionHeader"><th>Patient ID</th><th>Medication</th><th>Dosage</th><th>Instructions</th><th>Prescriber</th><th>Action</th></tr></thead><tbody id="prescriptionDirectory"><tr><td class="empty" colspan="6">Loading…</td></tr></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- AMENDED: patient file (appointments + dated medical records) -->
+      <section class="view" id="patient-file" aria-labelledby="pageTitle">
+        <div class="card" id="fileHeader"></div>
+        <div class="card" id="recordFormCard" style="margin-top:18px">
+          <h2>Add to Patient File</h2>
+          <form id="recordForm" class="form-grid">
+            <label>Record Type<select name="record_type" id="recordType"></select></label>
+            <label data-types="note,referral">Details / Reason<textarea name="details"></textarea></label>
+            <label data-types="prescription,medication">Medication<input name="medication" autocomplete="off"></label>
+            <label data-types="prescription,medication">Dosage<input name="dosage" autocomplete="off" placeholder="Example: 10 mg"></label>
+            <label data-types="prescription">Instructions<input name="instructions" autocomplete="off" placeholder="How to take it"></label>
+            <label data-types="referral">Referred To<input name="referred_to" autocomplete="off" placeholder="Specialist or hospital"></label>
+            <label data-types="vitals,medication">Weight (kg)<input name="weight" type="number" step="any" min="0"></label>
+            <label data-types="vitals,medication">Height (cm)<input name="height" type="number" step="any" min="0"></label>
+            <label data-types="vitals,medication">Heart Rate (bpm)<input name="heart_rate" type="number" step="any" min="0"></label>
+            <div class="form-actions"><button class="primary-button" type="submit">Save Record</button><span class="form-status" id="recordStatus" aria-live="polite"></span></div>
+          </form>
+        </div>
+        <div class="card" style="margin-top:18px">
+          <h2>Appointments</h2>
+          <div class="table-wrap"><table><thead><tr><th>Date</th><th>Time</th><th>Doctor</th><th>Status</th></tr></thead><tbody id="fileAppointments"></tbody></table></div>
+        </div>
+        <div class="card" style="margin-top:18px">
+          <h2>Medical Records</h2>
+          <div class="table-wrap"><table><thead><tr><th>Date</th><th>Type</th><th>Details</th><th>Written By</th><th>Action</th></tr></thead><tbody id="fileRecords"></tbody></table></div>
+        </div>
+      </section>
+
+      <section class="view" id="feedback" aria-labelledby="pageTitle">
+        <div class="card">
+          <h2>Patient Feedback</h2>
+          <div class="table-wrap"><table><thead><tr><th>Date</th><th>Patient ID</th><th>Wait</th><th>Satisfied</th><th>Courtesy</th><th>Explained</th><th>Comments</th></tr></thead><tbody id="feedbackDirectory"><tr><td class="empty" colspan="7">Loading…</td></tr></tbody></table></div>
+        </div>
+      </section>
+
+      <section class="view" id="help" aria-labelledby="pageTitle">
+        <div class="card">
+          <h2>Clinic Help</h2>
+          <div class="help-list">
+            <div class="help-item"><strong>Patient Records</strong>Register patients or review the complete directory.</div>
+            <div class="help-item"><strong>Appointments</strong>Book future appointments for existing registered patients.</div>
+            <div class="help-item"><strong>Contact the Clinic</strong><a href="mailto:clinic@example.com">clinic@example.com</a></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    /* AMENDED: this script keeps the original structure (viewTitles, showView, escapeHtml, loadData,
+       click handler, form handlers, logout) and connects it to Main.py. Changes are marked AMENDED. */
+    const viewTitles = {
+      overview:["Clinic Overview","Monitor and manage clinic activity."],
+      patients:["Patient Directory","Search for patients by Patient ID or name."],
+      "patient-register":["Register Patient","Create a new patient record."],
+      appointments:["Appointment Schedule","Review upcoming appointments."],
+      "appointment-register":["Book Appointment","Schedule a registered patient."],
+      prescriptions:["Prescriptions","View or manage prescription records."],
+      "patient-file":["Patient File","Appointments and medical records."],   // AMENDED
+      feedback:["Patient Feedback","What patients said about their visit."],   // AMENDED
+      help:["Clinic Help","Find help for common clinic tasks."]
+    };
+    const navButtons = document.querySelectorAll(".nav-button");
+    const views = document.querySelectorAll(".view");
+    const pageTitle = document.getElementById("pageTitle");
+    const pageSubtitle = document.getElementById("pageSubtitle");
+    const statusBanner = document.getElementById("statusBanner");
+
+    // AMENDED: who is logged in, and what they may do (the server checks this again)
+    let staffRole = "";
+    let allPatients = [];
+    let fileRecords = {};
+    let currentFileId = "";
+    const STATUS_COLOURS = { confirmed:"#22e022", pending:"#ff9800", rescheduled:"#8e44ad", completed:"#1e6fe8", cancelled:"#e53935" };
+    const canRegister = () => staffRole === "admin" || staffRole === "receptionist";
+    const canWriteRecords = () => staffRole === "doctor" || staffRole === "nurse";
+
+    function showView(viewName, updateUrl = true) {
+      if (!viewTitles[viewName] || !document.getElementById(viewName)) viewName = "overview";
+      views.forEach(view => view.classList.toggle("active", view.id === viewName));
+      navButtons.forEach(button => {
+        const navView = button.dataset.view;
+        button.classList.toggle("active", navView === viewName || ((viewName === "patient-register" || viewName === "patient-file") && navView === "patients") || (viewName === "appointment-register" && navView === "appointments"));
+      });
+      pageTitle.textContent = viewTitles[viewName][0];
+      pageSubtitle.textContent = viewTitles[viewName][1];
+      if (updateUrl) {
+        history.replaceState(null, "", `${location.pathname}?view=${encodeURIComponent(viewName)}`);   // AMENDED (was /home.html)
+      }
+      window.scrollTo({ top:0, behavior:"auto" });
+    }
+
+    navButtons.forEach(button => button.addEventListener("click", () => showView(button.dataset.view)));
+    document.querySelectorAll("[data-view-link]").forEach(button => {
+      button.addEventListener("click", () => showView(button.dataset.viewLink));
+    });
+
+    function escapeHtml(value) {
+      return String(value ?? "").replace(/[&<>"']/g, character => ({
+        "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+      })[character]);
+    }
+
+    // AMENDED: small helpers
+    async function callApi(url, method = "GET", body) {
+      const response = await fetch(url, { method, headers:{"Content-Type":"application/json"}, body: body ? JSON.stringify(body) : undefined });
+      if (response.status === 401) { window.location.href = "/"; }
+      let data = {};
+      try { data = await response.json(); } catch (e) {}
+      return { ok:response.ok, data };
+    }
+    const cap = word => word ? word.charAt(0).toUpperCase() + word.slice(1) : "";
+    const statusCell = status => `<span class="dot" style="background:${STATUS_COLOURS[status] || "#999"}"></span>${escapeHtml(cap(status))}`;
+    const niceDate = stamp => String(stamp || "").replace("T", " ").slice(0, 16);
+
+    function renderDirectory(patients) {
+      const directory = document.getElementById("patientDirectory");
+      directory.innerHTML = patients.length ? patients.map(patient =>
+        `<tr><td>${escapeHtml(patient.patient_id)}</td><td>${escapeHtml(patient.name)}</td><td>${escapeHtml(patient.age)}</td><td>${escapeHtml(patient.gender || "—")}</td><td>${escapeHtml(patient.contact_number || "—")}</td><td><button type="button" data-view-patient="${escapeHtml(patient.patient_id)}" class="primary-button small-button">View File</button>${canRegister() ? `<button type="button" data-edit-patient="${escapeHtml(patient.patient_id)}" class="primary-button small-button">Edit Contact</button>` : ""}</td></tr>`
+      ).join("") : `<tr><td class="empty" colspan="6">No patients found.</td></tr>`;
+    }
+
+    async function loadData() {
+      const sessionResponse = await fetch("/api/session");
+      if (sessionResponse.status === 401) {
+        window.location.href = "/";
+        return;
+      }
+      const session = await sessionResponse.json();
+      if (session.role !== "staff") {                       // AMENDED: patients use their own page
+        window.location.href = "/Appointment_Portal.html";
+        return;
+      }
+      staffRole = session.staff_role;
+      document.getElementById("roleBadge").textContent = `${cap(staffRole)} Portal`;
+
+      // AMENDED: hide what this role is not allowed to use (the server also refuses it)
+      if (!canRegister()) {
+        document.querySelector('[data-view-link="patient-register"]')?.remove();
+        document.querySelector('[data-view-link="appointment-register"]')?.remove();
+        document.getElementById("patient-register")?.remove();
+        document.getElementById("appointment-register")?.remove();
+        document.getElementById("feedbackNav")?.remove();
+        document.getElementById("feedback")?.remove();
+      }
+      if (staffRole !== "doctor") document.getElementById("staffPrescriptionPanel")?.remove();
+      if (!canWriteRecords()) document.getElementById("recordFormCard")?.remove();
+
+      const patientsData = await (await fetch("/api/patients")).json();
+      const appointmentsData = await (await fetch("/api/appointments")).json();
+      const prescriptionsData = await (await fetch("/api/prescriptions")).json();
+      const statsData = await (await fetch("/api/stats/today")).json();
+      const patients = patientsData.patients || [];
+      allPatients = patients;
+      const appointments = appointmentsData.appointments || [];
+      const prescriptions = prescriptionsData.prescriptions || [];
+
+      document.getElementById("patientCount").textContent = patients.length;
+      document.getElementById("appointmentCount").textContent = appointments.length;
+      document.getElementById("confirmedCount").textContent = appointments.filter(item => item.status === "confirmed").length;
+      document.getElementById("assistedCount").textContent = statsData.patients_assisted ?? 0;   // AMENDED
+      if (canRegister() && statsData.pending_requests) {
+        statusBanner.textContent = `${statsData.pending_requests} appointment request(s) are waiting for confirmation.`;
+        statusBanner.classList.add("show");
+      }
+
+      document.getElementById("recentPatients").innerHTML = patients.length ? patients.slice(0,5).map(patient =>
+        `<tr><td>${escapeHtml(patient.patient_id)}</td><td>${escapeHtml(patient.name)}</td><td>${escapeHtml(patient.age)}</td><td>${escapeHtml(patient.contact_number || patient.contact_info || "—")}</td></tr>`
+      ).join("") : `<tr><td class="empty" colspan="4">No patients registered yet.</td></tr>`;
+
+      renderDirectory(patients);
+
+      document.getElementById("appointmentDirectory").innerHTML = appointments.length ? appointments.map(appointment => {
+        let action = "";
+        if (canRegister()) action = `<button type="button" data-status-appointment="${appointment.id}" class="primary-button small-button">Update</button>`;
+        if (staffRole === "doctor" && appointment.status === "confirmed") action = `<button type="button" data-complete-appointment="${appointment.id}" class="primary-button small-button">Complete</button>`;
+        return `<tr><td>${escapeHtml(appointment.patient_id)}</td><td>${escapeHtml(appointment.appointment_date)}</td><td>${escapeHtml(appointment.appointment_time)}</td><td>${escapeHtml(appointment.doctor)}</td><td>${statusCell(appointment.status)}</td><td>${action || "—"}</td></tr>`;
+      }).join("") : `<tr><td class="empty" colspan="6">No appointments scheduled yet.</td></tr>`;
+
+      document.getElementById("prescriptionDirectory").innerHTML = prescriptions.length ? prescriptions.map(prescription =>
+        `<tr><td>${escapeHtml(prescription.patient_id)}</td><td>${escapeHtml(prescription.medication)}</td><td>${escapeHtml(prescription.dosage || "—")}</td><td>${escapeHtml(prescription.instructions || "—")}</td><td>${escapeHtml(prescription.prescriber || "—")}</td><td>${staffRole === "doctor" ? `<button type="button" data-edit-prescription="${prescription.id}" class="primary-button small-button">Edit</button>` : "—"}</td></tr>`
+      ).join("") : `<tr><td class="empty" colspan="6">No prescriptions recorded.</td></tr>`;
+
+      // AMENDED: doctor list for the booking form
+      const doctorsData = await (await fetch("/api/doctors")).json();
+      const doctorSelect = document.getElementById("doctorSelect");
+      if (doctorSelect) {
+        doctorSelect.innerHTML = (doctorsData.doctors || []).map(name => `<option value="${escapeHtml(name)}">Dr ${escapeHtml(name)}</option>`).join("");
+      }
+
+      // AMENDED: feedback list (receptionist and admin only)
+      if (canRegister()) {
+        const feedbackData = await (await fetch("/api/feedback")).json();
+        const rows = feedbackData.feedback || [];
+        document.getElementById("feedbackDirectory").innerHTML = rows.length ? rows.map(item =>
+          `<tr><td>${escapeHtml(niceDate(item.created_at))}</td><td>${escapeHtml(item.patient_id)}</td><td>${escapeHtml(item.wait_time)}</td><td>${escapeHtml(item.satisfied)}/5</td><td>${escapeHtml(item.staff_courtesy)}/5</td><td>${escapeHtml(item.explained_clearly)}/5</td><td class="wrap">${escapeHtml(item.comments || "—")}</td></tr>`
+        ).join("") : `<tr><td class="empty" colspan="7">No feedback yet.</td></tr>`;
+      }
+    }
+
+    // AMENDED: the patient file screen
+    function showRecordFields() {
+      const type = document.getElementById("recordType")?.value;
+      document.querySelectorAll("#recordForm [data-types]").forEach(label => {
+        label.classList.toggle("hidden-field", !label.dataset.types.split(",").includes(type));
+      });
+    }
+    function recordSummary(record) {
+      const parts = [];
+      if (record.details) parts.push(record.details);
+      if (record.medication) parts.push(`${record.medication}${record.dosage ? " " + record.dosage : ""}`);
+      if (record.instructions) parts.push(`Instructions: ${record.instructions}`);
+      if (record.referred_to) parts.push(`Referred to: ${record.referred_to}`);
+      const body = [];
+      if (record.weight) body.push(`Weight ${record.weight} kg`);
+      if (record.height) body.push(`Height ${record.height} cm`);
+      if (record.heart_rate) body.push(`Heart rate ${record.heart_rate} bpm`);
+      if (body.length) parts.push(body.join(", "));
+      return parts.join(" — ");
+    }
+    async function openFile(patientId) {
+      const { ok, data } = await callApi(`/api/patients/${encodeURIComponent(patientId)}/file`);
+      if (!ok) { statusBanner.textContent = data.error || "Could not open the file."; statusBanner.classList.add("show"); return; }
+      currentFileId = patientId;
+      const p = data.patient;
+      document.getElementById("fileHeader").innerHTML =
+        `<h2 class="file-name">${escapeHtml(p.name)}</h2>` +
+        `<p class="file-info"><strong>Patient ID:</strong> ${escapeHtml(p.patient_id)}</p>` +
+        `<p class="file-info">Age: ${escapeHtml(p.age)} · Gender: ${escapeHtml(p.gender || "—")}</p>` +
+        `<p class="file-info">Contact: ${escapeHtml(p.contact_number || "—")} · Email: ${escapeHtml(p.contact_info || "—")}</p>` +
+        `<p class="file-info">Address: ${escapeHtml(p.address || "—")}</p>` +
+        (canRegister() ? `<p><button type="button" data-edit-patient="${escapeHtml(p.patient_id)}" class="primary-button small-button">Update contact / address</button></p>` : "");
+      document.getElementById("fileAppointments").innerHTML = data.appointments.length ? data.appointments.map(a =>
+        `<tr><td>${escapeHtml(a.appointment_date)}</td><td>${escapeHtml(a.appointment_time)}</td><td>${escapeHtml(a.doctor)}</td><td>${statusCell(a.status)}</td></tr>`
+      ).join("") : `<tr><td class="empty" colspan="4">No appointments yet.</td></tr>`;
+      const today = new Date().toLocaleDateString("en-CA");
+      fileRecords = {};
+      document.getElementById("fileRecords").innerHTML = data.records.length ? data.records.map(r => {
+        fileRecords[r.id] = r;
+        const isToday = String(r.created_at).slice(0, 10) === today;
+        const action = !canWriteRecords() ? "—" : (isToday ? `<button type="button" data-edit-record="${r.id}" class="primary-button small-button">Edit</button>` : `<span class="locked">Locked</span>`);
+        return `<tr><td>${escapeHtml(niceDate(r.created_at))}</td><td>${escapeHtml(cap(r.record_type))}</td><td class="wrap">${escapeHtml(recordSummary(r))}</td><td>${escapeHtml(r.author)} (${escapeHtml(r.author_role)})</td><td>${action}</td></tr>`;
+      }).join("") : `<tr><td class="empty" colspan="5">No medical records yet.</td></tr>`;
+      showView("patient-file", false);
+    }
+
+    document.addEventListener("click", async event => {
+      const viewButton = event.target.closest("[data-view-patient]");
+      if (viewButton) { await openFile(viewButton.dataset.viewPatient); return; }
+
+      const patientButton = event.target.closest("[data-edit-patient]");
+      if (patientButton) {
+        // AMENDED: the receptionist may only change contact details and address
+        const patientId = patientButton.dataset.editPatient;
+        const current = allPatients.find(p => p.patient_id === patientId) || {};
+        const contact = prompt("Contact number (10 digits):", current.contact_number || "");
+        if (contact === null) return;
+        const address = prompt("Address:", current.address || "");
+        if (address === null) return;
+        const email = prompt("Email:", current.contact_info || "");
+        if (email === null) return;
+        const result = await callApi(`/api/patients/${encodeURIComponent(patientId)}`, "PUT",
+          { contact_number:contact.trim(), address:address.trim(), contact_info:email.trim() });
+        statusBanner.textContent = result.ok ? "Contact details updated." : (result.data.error || "Could not update.");
+        statusBanner.classList.add("show");
+        await loadData();
+        if (currentFileId === patientId && document.getElementById("patient-file").classList.contains("active")) await openFile(patientId);
+        return;
+      }
+
+      const appointmentButton = event.target.closest("[data-status-appointment]");
+      if (appointmentButton) {
+        const status = prompt("Enter status: confirmed, rescheduled or cancelled");
+        if (!status) return;
+        const body = { status:status.trim().toLowerCase() };
+        if (body.status === "rescheduled") {
+          const day = prompt("New date (YYYY-MM-DD):");
+          if (!day) return;
+          const time = prompt("New time (HH:MM):");
+          if (!time) return;
+          body.appointment_date = day.trim();
+          body.appointment_time = time.trim();
+        }
+        const result = await callApi(`/api/appointments/${appointmentButton.dataset.statusAppointment}`, "PUT", body);
+        statusBanner.textContent = result.ok ? "Appointment updated." : (result.data.error || "Could not update.");
+        statusBanner.classList.add("show");
+        await loadData();
+        return;
+      }
+
+      const completeButton = event.target.closest("[data-complete-appointment]");
+      if (completeButton) {
+        const result = await callApi(`/api/appointments/${completeButton.dataset.completeAppointment}`, "PUT", { status:"completed" });
+        statusBanner.textContent = result.ok ? "Appointment marked completed." : (result.data.error || "Could not update.");
+        statusBanner.classList.add("show");
+        await loadData();
+        return;
+      }
+
+      const prescriptionButton = event.target.closest("[data-edit-prescription]");
+      if (prescriptionButton) {
+        const medication = prompt("Medication:");
+        if (medication === null) return;
+        const dosage = prompt("Dosage:");
+        if (dosage === null) return;
+        const instructions = prompt("Instructions:");
+        if (instructions === null) return;
+        const result = await callApi(`/api/prescriptions/${prescriptionButton.dataset.editPrescription}`, "PUT", { medication, dosage, instructions });
+        statusBanner.textContent = result.ok ? "Prescription updated." : (result.data.error || "Could not update.");
+        statusBanner.classList.add("show");
+        await loadData();
+        return;
+      }
+
+      const recordButton = event.target.closest("[data-edit-record]");
+      if (recordButton) {
+        const record = fileRecords[recordButton.dataset.editRecord];
+        const fieldsByType = { note:["details"], referral:["details","referred_to"], prescription:["medication","dosage","instructions"],
+                               medication:["medication","dosage","weight","height","heart_rate"], vitals:["weight","height","heart_rate"] };
+        const body = {};
+        for (const field of fieldsByType[record.record_type] || []) {
+          const answer = prompt(`${cap(field.replace("_", " "))}:`, record[field] || "");
+          if (answer === null) return;
+          body[field] = answer;
+        }
+        const result = await callApi(`/api/records/${record.id}`, "PUT", body);
+        statusBanner.textContent = result.ok ? "Record updated." : (result.data.error || "Could not update.");
+        statusBanner.classList.add("show");
+        await openFile(currentFileId);
+      }
+    });
+
+    document.getElementById("searchForm").addEventListener("submit", async event => {   // AMENDED
+      event.preventDefault();
+      const text = document.getElementById("searchBox").value.trim();
+      const { data } = await callApi(`/api/patients?q=${encodeURIComponent(text)}`);
+      renderDirectory(data.patients || []);
+    });
+
+    document.getElementById("patientForm")?.addEventListener("submit", async event => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const status = document.getElementById("patientStatus");
+      const button = form.querySelector("button");
+      button.disabled = true;
+      button.textContent = "Registering…";
+      const response = await fetch("/api/patients", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.fromEntries(new FormData(form)))});
+      const data = await response.json();
+      if (response.ok) {
+        // AMENDED: the system creates the Patient ID and a temporary password to give to the patient
+        status.textContent = `Registered ${data.name}. Patient ID: ${data.patient_id}. Temporary password: ${data.temporary_password}`;
+        form.reset();
+        await loadData();
+      } else {
+        status.textContent = data.error;
+      }
+      button.disabled = false;
+      button.textContent = "Register Patient";
+    });
+
+    document.getElementById("appointmentForm")?.addEventListener("submit", async event => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const status = document.getElementById("appointmentStatus");
+      const button = form.querySelector("button");
+      button.disabled = true;
+      button.textContent = "Booking…";
+      const response = await fetch("/api/appointments", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.fromEntries(new FormData(form)))});
+      const data = await response.json();
+      if (response.ok) {
+        status.textContent = `Appointment confirmed for ${data.appointment_date} at ${data.appointment_time}.`;
+        form.reset();
+        await loadData();
+      } else {
+        status.textContent = data.error;     // includes the double-booking message
+      }
+      button.disabled = false;
+      button.textContent = "Book Appointment";
+    });
+
+    document.getElementById("prescriptionForm")?.addEventListener("submit", async event => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const status = document.getElementById("prescriptionStatus");
+      const button = form.querySelector("button");
+      button.disabled = true;
+      const response = await fetch("/api/prescriptions", {
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify(Object.fromEntries(new FormData(form)))
+      });
+      const data = await response.json();
+      status.textContent = response.ok ? `Prescription added.` : data.error;
+      if (response.ok) {
+        form.reset();
+        await loadData();
+      }
+      button.disabled = false;
+    });
+
+    // AMENDED: write a medical record from the patient file screen
+    document.getElementById("recordForm")?.addEventListener("submit", async event => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const status = document.getElementById("recordStatus");
+      const type = form.record_type.value;
+      const body = {};
+      form.querySelectorAll("[data-types]").forEach(label => {
+        if (label.dataset.types.split(",").includes(type)) {
+          const input = label.querySelector("input, textarea");
+          body[input.name] = input.value;
+        }
+      });
+      const result = await callApi(`/api/patients/${encodeURIComponent(currentFileId)}/records/${type}`, "POST", body);
+      status.textContent = result.ok ? "Record saved." : (result.data.error || "Could not save.");
+      if (result.ok) { form.reset(); showRecordFields(); await openFile(currentFileId); }
+    });
+    (function setupRecordTypes() {
+      const select = document.getElementById("recordType");
+      if (!select) return;
+      select.innerHTML = ["note","prescription","referral","medication","vitals"].map(type => `<option value="${type}">${cap(type)}</option>`).join("");
+      select.addEventListener("change", showRecordFields);
+      showRecordFields();
+    })();
+    // doctors write everything; nurses only medication and vitals (hidden options, server also checks)
+    const roleReady = setInterval(() => {
+      if (!staffRole) return;
+      clearInterval(roleReady);
+      if (staffRole === "nurse") {
+        document.querySelectorAll('#recordType option').forEach(option => { if (!["medication","vitals"].includes(option.value)) option.remove(); });
+        showRecordFields();
+      }
+    }, 100);
+
+    document.getElementById("logoutButton").addEventListener("click", async () => {
+      await fetch("/api/logout", { method:"POST", headers:{"Content-Length":"0"} });
+      window.location.href = "/";
+    });
+
+    const params = new URLSearchParams(location.search);
+    showView(params.get("view") === "patient-file" ? "overview" : (params.get("view") || "overview"), false);
+    loadData();
+  </script>
+
+</body>
+</html>

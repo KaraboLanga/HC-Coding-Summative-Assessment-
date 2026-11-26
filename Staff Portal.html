@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Staff Account</title>
+  <style>
+    :root { --ink:#173f38; --green:#0b765f; --paper:#f8f9f4; --line:#dfe7e1; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--paper); color:var(--ink); font-family:Inter,"Segoe UI",Arial,sans-serif; }
+    main { max-width:520px; margin:48px auto; padding:32px; background:#fff; border:1px solid var(--line); border-radius:16px; box-shadow:0 16px 40px rgba(23,63,56,.08); }
+    a { color:var(--green); font-weight:700; text-decoration:none; }
+    h1 { margin:10px 0 5px; }
+    .subtitle { margin:0 0 20px; color:#71847c; }
+    .tabs { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:18px; }
+    .tab { min-height:44px; border:1px solid var(--line); border-radius:8px; background:#eef3ed; color:var(--ink); font-weight:800; cursor:pointer; }
+    .tab.active { border-color:#93bdaa; background:#fff; color:var(--green); }
+    form { display:none; gap:16px; }
+    form.active { display:grid; }
+    label { display:grid; gap:7px; font-size:13px; font-weight:800; }
+    input, button { min-height:46px; border-radius:8px; font:inherit; }
+    input { width:100%; border:1px solid #bfcfc6; padding:10px 12px; }
+    input:focus-visible, button:focus-visible, a:focus-visible, .tab:focus-visible { outline:3px solid #78b9a1; outline-offset:3px; }
+    form button { border:0; background:var(--green); color:#fff; font-weight:800; cursor:pointer; }
+    form button:hover { background:#096451; }
+    form button:disabled { cursor:wait; opacity:.65; }
+    #status { min-height:20px; color:#9a3d3d; }
+    #status.success { color:#31584f; }
+    @media (max-width:680px) { body { background:#fff; } main { margin:0; min-height:100vh; border:0; border-radius:0; padding:24px 20px; } }
+  </style>
+</head>
+<body>
+  <main>
+    <a href="Main Clinic_portal.html"> ← Return to Main portal</a>
+    <h1>Staff Account</h1>
+    <p class="subtitle">Log in with authorized staff account.</p>
+   
+    <form id="loginForm" class="active" role="tabpanel" aria-labelledby="loginTab">
+      <label>Username <input name="username" autocomplete="username" required></label>
+      <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+      <button type="submit">Login</button>
+      <a href="#" id="forgotLink">Forgot password?</a>   <!-- AMENDED -->
+    </form>
+    <!-- AMENDED: staff cannot reset their own password; the IT administrator does it -->
+    <p id="forgotHelp" hidden>To reset your password, please contact the IT administrator with your username. They will give you a temporary password.</p>
+
+        <p id="status" role="status" aria-live="polite"></p>
+  </main>
+  <script>
+    const status = document.getElementById("status");
+    
+    const loginForm = document.getElementById("loginForm");
+    document.getElementById("forgotLink").addEventListener("click", e => {      // AMENDED
+      e.preventDefault();
+      document.getElementById("forgotHelp").hidden = false;
+    });
+    
+
+    
+
+    loginForm.addEventListener("submit", async event => {
+      event.preventDefault();
+      const button = loginForm.querySelector("button");
+      button.disabled = true;
+      button.textContent = "Logging in…";
+      const response = await fetch("/api/login/staff", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(
+          (() => {
+            const obj = {};
+            for (const [key, value] of new FormData(loginForm).entries()) {
+              obj[key] = value;
+            }
+            return obj;
+          })()
+        )
+      });
+    let data;
+    try {
+      data = await response.json();
+    } catch (e) {
+      status.textContent = "An unexpected error occurred. Please try again.";
+      button.disabled = false;
+      button.textContent = "Login";
+      return;
+    }
+    if (response.ok) {
+      window.location.href = data.redirect;
+    } else {
+      status.textContent = data.error || "An unexpected error occurred. Please try again.";
+      button.disabled = false;
+      button.textContent = "Login";
+    }
+    });
+  </script>
+</body>
+</html>

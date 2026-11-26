@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Book Appointment</title>
+  <style>
+    :root {
+      --ink:#173f38; --muted:#71847c; --green:#0b765f; --green-dark:#075b4b;
+      --paper:#f8f9f4; --line:#dfe7e1; --white:#fff; --head:#f0f0f0;
+      --body-size:1.15rem; --title-size:1.6rem;
+    }
+    * { box-sizing:border-box; }
+    body { margin:0; padding:16px 24px; background:var(--paper); color:var(--ink);
+           font-family:Inter,"Segoe UI",Arial,sans-serif; }
+    main { max-width:1100px; margin:0 auto; }
+    h1 { margin:0 0 14px; font-size:2rem; }
+
+    /* Top row: date | time | button */
+    .form-row { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; }   /* AMENDED: 4 boxes (doctor added) */
+    .card { background:var(--white); border:1px solid var(--line); border-radius:14px; padding:14px 20px; }
+    .field:focus-within { border-color:var(--green); box-shadow:0 0 0 2px rgba(11,118,95,.2); }
+    .field label { display:flex; flex-direction:column; gap:8px; font-size:1.05rem; color:var(--ink); }
+    .field input { font:inherit; font-size:1.2rem; color:#111; border:0; background:transparent;
+                   padding:2px 0; outline:none; width:100%; min-width:0; }
+    .action { display:flex; align-items:stretch; }
+    .action button { flex:1; font:inherit; font-size:1.4rem; color:#111; background:var(--head);
+                     border:0; border-radius:10px; padding:12px; cursor:pointer; transition:background .15s, color .15s; }
+    .action button:hover, .action button:focus-visible { background:var(--green); color:#fff; outline:none; }
+    .form-status { grid-column:1 / -1; min-height:1.2em; font-size:.95rem; }
+    .form-status.error { color:#b3261e; }
+    .form-status.ok { color:var(--green); }
+
+    /* Patient information (above the appointment box) */
+    .patient { margin:6px 4px 12px; font-size:var(--body-size); line-height:1.45; }
+    .patient-name { margin:0; font-size:var(--title-size); font-weight:700; }
+    .patient .info { margin:2px 0 0; display:flex; flex-wrap:wrap; column-gap:32px; }
+    .patient .label { color:var(--muted); }
+    .patient .pid { color:var(--green-dark); font-weight:700; }
+
+    /* Next appointment table */
+    .next { width:100%; border:2px solid var(--green); padding:16px 24px;
+            box-shadow:0 4px 12px rgba(0,0,0,.08); }
+    .next h2 { margin:0 0 10px; font-size:var(--title-size); font-weight:700; }
+    .next h2 span { color:var(--green-dark); }
+    .table-wrap { overflow-x:auto; }
+    table { width:100%; border-collapse:separate; border-spacing:8px 0; font-size:var(--body-size); }
+    th { text-align:left; font-weight:500; background:var(--head); padding:8px 14px; color:#111; }
+    td { padding:10px 14px; color:#111; border-bottom:1px solid var(--line); }
+    .status { display:inline-flex; align-items:center; gap:10px; }
+    .dot { width:20px; height:20px; border-radius:50%; background:var(--dot, #22e022); flex:none; }
+    .empty { color:var(--muted); padding:12px 4px 2px; }
+
+    /* AMENDED: doctor box, feedback form, log out link (same look as the rest) */
+    .field select { font:inherit; font-size:1.2rem; color:#111; border:0; background:transparent; padding:2px 0; outline:none; width:100%; min-width:0; }
+    .topline { display:flex; justify-content:space-between; align-items:center; }
+    .logout { background:none; border:0; color:var(--green-dark); font:inherit; font-weight:700; cursor:pointer; }
+    .feedback { margin-top:20px; display:none; }
+    .feedback.show { display:block; }
+    .feedback h2 { margin:0 0 10px; font-size:var(--title-size); }
+    .feedback label { display:flex; flex-direction:column; gap:6px; margin-bottom:12px; font-size:var(--body-size); }
+    .feedback select, .feedback textarea { font:inherit; padding:8px; border:1px solid var(--line); border-radius:8px; background:#fff; }
+    .feedback button, .rate-btn { font:inherit; font-size:1.1rem; background:var(--green); color:#fff; border:0; border-radius:10px; padding:10px 18px; cursor:pointer; }
+    .rate-btn { padding:4px 10px; font-size:.95rem; margin-left:12px; }
+
+    /* Small screens: keep the three cards in one row, just tighter */
+    @media (max-width:700px) {
+      body { padding:12px; }
+      .form-row { gap:8px; grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .card { padding:10px; }
+      .field label { font-size:.85rem; gap:6px; }
+      .field input { font-size:.95rem; }
+      .action button { font-size:1rem; padding:10px 6px; }
+      :root { --body-size:1rem; --title-size:1.3rem; }
+      .next { padding:12px; }
+      table { border-spacing:4px 0; }
+      th, td { padding:8px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="topline"><h1 id="pageTitle">Book Appointment</h1><button class="logout" id="logoutButton" type="button">Log Out</button></div>
+
+    <section id="appointment-register" aria-labelledby="pageTitle">
+      <form id="appointmentForm" class="form-row" novalidate>
+        <div class="card field">
+          <label>Appointment Date
+            <input id="appointmentDate" name="appointment_date" type="date" required>
+          </label>
+        </div>
+
+        <div class="card field">
+          <label>Appointment Time
+            <input id="appointmentTime" name="appointment_time" type="time" required>
+          </label>
+        </div>
+
+        <div class="card field">
+          <label>Doctor
+            <select id="doctorSelect" name="doctor" required></select>
+          </label>
+        </div>
+
+        <div class="card action">
+          <button class="primary-button" type="submit">Book Appointment</button>
+        </div>
+
+        <div class="form-status" id="appointmentStatus" aria-live="polite"></div>
+      </form>
+
+      <!-- Patient information -->
+      <section class="patient" aria-label="Patient information">
+        <h2 class="patient-name" id="pName"></h2>
+        <p class="info pid"><span><span class="label">Patient ID:</span> <span id="pId"></span></span></p>
+        <p class="info">
+          <span><span class="label">Age:</span> <span id="pAge"></span></span>
+          <span><span class="label">Address:</span> <span id="pAddress"></span></span>
+        </p>
+        <p class="info">
+          <span><span class="label">Contact Number:</span> <span id="pContact"></span></span>
+          <span><span class="label">Email:</span> <span id="pEmail"></span></span>
+        </p>
+      </section>
+
+      <div class="card next">
+        <h2>Next <span>Appointment</span></h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Patient ID</th><th>Date</th><th>Time</th><th>Status</th></tr>
+            </thead>
+            <tbody id="appointmentBody"></tbody>
+          </table>
+        </div>
+        <div class="empty" id="emptyMsg" hidden>No appointments booked yet.</div>
+      </div>
+
+      <!-- AMENDED: patient feedback (5 questions), shown for a completed appointment -->
+      <div class="card feedback" id="feedbackCard">
+        <h2>How was your visit?</h2>
+        <form id="feedbackForm">
+          <label>1. How long did you wait in the queue?
+            <select name="wait_time" required>
+              <option value="">Choose…</option>
+              <option>Less than 15 minutes</option><option>15-30 minutes</option>
+              <option>30-60 minutes</option><option>More than 60 minutes</option>
+            </select></label>
+          <label>2. Are you satisfied with the service you received? (1 = not at all, 5 = very)
+            <select name="satisfied" required><option value="">Choose…</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+          <label>3. Were the staff polite and respectful? (1 to 5)
+            <select name="staff_courtesy" required><option value="">Choose…</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+          <label>4. Did the doctor or nurse explain things clearly? (1 to 5)
+            <select name="explained_clearly" required><option value="">Choose…</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+          <label>5. Anything else you would like to tell us?
+            <textarea name="comments" rows="3" maxlength="500"></textarea></label>
+          <button type="submit">Send Feedback</button>
+          <div class="form-status" id="feedbackStatus" aria-live="polite"></div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    /* AMENDED: the sample patient and the localStorage list are replaced by data from Main.py.
+       Layout, colours and the status circles are unchanged. */
+    let PATIENT = {};
+    let appointments = [];
+
+    // Status -> circle colour (set by the receptionist; the patient only sees it)
+    const STATUSES = {
+      "Confirmed":   "#22e022",   // green
+      "Pending":     "#ff9800",   // orange
+      "Rescheduled": "#8e44ad",   // purple
+      "Completed":   "#1e6fe8",   // blue (set after the doctor consultation)
+      "Cancelled":   "#e53935"    // red
+    };
+
+    const form = document.getElementById("appointmentForm");
+    const dateInput = document.getElementById("appointmentDate");
+    const timeInput = document.getElementById("appointmentTime");
+    const doctorSelect = document.getElementById("doctorSelect");
+    const statusEl = document.getElementById("appointmentStatus");
+    const tbody = document.getElementById("appointmentBody");
+    const emptyMsg = document.getElementById("emptyMsg");
+    const feedbackCard = document.getElementById("feedbackCard");
+    let feedbackFor = null;
+
+    // No booking in the past
+    dateInput.min = new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD in local time
+
+    function formatDate(iso) {            // 2024-12-24 -> 24/12/2024
+      const [y, m, d] = iso.split("-");
+      return `${d}/${m}/${y}`;
+    }
+
+    function setStatus(message, type) {
+      statusEl.textContent = message;
+      statusEl.className = "form-status " + (type || "");
+    }
+
+    function showPatient() {
+      document.getElementById("pName").textContent = PATIENT.name || "";
+      document.getElementById("pId").textContent = PATIENT.patient_id || "";
+      document.getElementById("pAge").textContent = PATIENT.age ?? "";
+      document.getElementById("pAddress").textContent = PATIENT.address || "—";
+      document.getElementById("pContact").textContent = PATIENT.contact_number || "—";
+      document.getElementById("pEmail").textContent = PATIENT.contact_info || "—";
+    }
+
+    function render() {
+      tbody.innerHTML = "";
+      emptyMsg.hidden = appointments.length > 0;
+
+      appointments.forEach(appt => {
+        const label = appt.status.charAt(0).toUpperCase() + appt.status.slice(1);
+        const tr = document.createElement("tr");
+        [appt.patient_id, formatDate(appt.appointment_date), appt.appointment_time].forEach(text => {
+          const td = document.createElement("td");
+          td.textContent = text;
+          tr.appendChild(td);
+        });
+
+        // Status: read-only text + coloured circle (receptionist changes it, not the patient)
+        const statusTd = document.createElement("td");
+        const wrap = document.createElement("span");
+        wrap.className = "status";
+
+        const dot = document.createElement("span");
+        dot.className = "dot";
+        dot.style.setProperty("--dot", STATUSES[label] || "#999");
+
+        wrap.append(label, dot);
+        if (appt.status === "completed") {            // feedback after the consultation
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "rate-btn";
+          button.textContent = "Give feedback";
+          button.addEventListener("click", () => {
+            feedbackFor = appt.id;
+            feedbackCard.classList.add("show");
+            feedbackCard.scrollIntoView({ behavior:"smooth" });
+          });
+          wrap.append(button);
+        }
+        statusTd.appendChild(wrap);
+        tr.appendChild(statusTd);
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function loadAll() {
+      const me = await fetch("/api/me/patient");
+      if (me.status === 401) { window.location.href = "/"; return; }
+      PATIENT = (await me.json()).patient || {};
+      showPatient();
+      const doctors = (await (await fetch("/api/doctors")).json()).doctors || [];
+      doctorSelect.innerHTML = doctors.map(name => `<option value="${name}">Dr ${name}</option>`).join("");
+      const list = (await (await fetch("/api/me/appointments")).json()).appointments || [];
+      appointments = list;
+      render();
+    }
+
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+
+      if (!dateInput.value || !timeInput.value) {
+        setStatus("Please choose both a date and a time.", "error");
+        return;
+      }
+      if (new Date(`${dateInput.value}T${timeInput.value}`) < new Date()) {
+        setStatus("That date and time has already passed.", "error");
+        return;
+      }
+
+      const response = await fetch("/api/me/appointments", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          appointment_date: dateInput.value,
+          appointment_time: timeInput.value,
+          doctor: doctorSelect.value
+        })
+      });
+      const data = await response.json();
+      if (!response.ok) {                       // includes the "already booked" message from the server
+        setStatus(data.error || "Could not book.", "error");
+        return;
+      }
+      form.reset();
+      setStatus("Appointment request sent. The receptionist will confirm it.", "ok");
+      await loadAll();
+    });
+
+    document.getElementById("feedbackForm").addEventListener("submit", async event => {
+      event.preventDefault();
+      const out = document.getElementById("feedbackStatus");
+      const body = Object.fromEntries(new FormData(event.currentTarget));
+      body.appointment_id = feedbackFor;
+      const response = await fetch("/api/me/feedback", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body)
+      });
+      const data = await response.json();
+      out.className = "form-status " + (response.ok ? "ok" : "error");
+      out.textContent = response.ok ? "Thank you for your feedback!" : (data.error || "Could not send.");
+      if (response.ok) { event.currentTarget.reset(); feedbackCard.classList.remove("show"); setStatus("Thank you for your feedback!", "ok"); }
+    });
+
+    document.getElementById("logoutButton").addEventListener("click", async () => {
+      await fetch("/api/logout", { method:"POST", headers:{"Content-Length":"0"} });
+      window.location.href = "/";
+    });
+
+    loadAll();
+  </script>
+</body>
+</html>

@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>We Save Lives Community Clinic</title>
+  <style>
+    :root {
+      --Left-panel-green: #0B3F39;
+      --card-green: #15594f;
+      --button-green: #14715f;
+      --ink: #173f38;
+      --muted: #73877f;
+      --paper: #f8f9f4;
+      --pale: #e9eee7;
+      --white: #ffffff;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { min-height: 100%; }
+
+    body {
+      margin: 0; padding: 8px 14px 9px; background: #202020; color: var(--ink);
+      font-family: Inter, "Segoe UI", Arial, sans-serif;
+    }
+
+    .portal {
+      min-height: calc(100vh - 17px); display: grid; grid-template-columns: 60% 40%;
+      overflow: hidden; background: var(--paper);
+    }
+
+    /* LEFT PANEL */
+    .intro-panel {
+      background: var(--Left-panel-green); color: #f4f7f2; padding: 40px 12px 20px; 
+      display: flex; flex-direction: column; min-width: 100px;
+    }
+
+    .eyebrow {
+      margin: 0; font-size: 12px; line-height: 1.5; letter-spacing: 1.65px;
+      font-weight: 600;
+    }
+
+    .clinic-name {
+      margin: 14px 0 0; max-width: 600px; font-size: 50px; justify-content: center;
+      line-height: 1.28; font-weight: 600; letter-spacing: -0.45px;
+    }
+
+    .short-rule {
+      width: 470px; height: 3px; margin-top: 23px; border-radius: 3px;
+      background: #a8d8bd;
+    }
+
+    .hero-title {
+      max-width: 360px; margin: 26px 0 0; font-size: clamp(px, 3.8vw, 39px);
+      line-height: 1.08; letter-spacing: -1.1px; font-weight: 450;
+    }
+
+    .hero-copy {
+      max-width: 310px; margin: 22px 0 0; color: #c4d5cf; font-size: 12px;
+      line-height: 1.65; letter-spacing: .05px;
+    }
+
+    .community-card {
+      margin-top: 65px; max-width: 340px; min-height: 137px;
+      padding: 20px 19px; border-radius: 15px; background: var(--card-green);
+    }
+
+    .community-card .eyebrow { font-size: 7px; }
+
+    .community-card h2 {
+      margin: 12px 0 10px; font-size: 17px; line-height: 1.25;
+      font-weight: 500; letter-spacing: -.3px;
+    }
+
+    .community-card p:last-child {
+      max-width: 260px; margin: 0; color: #c7d9d2;
+      font-size: 11px; line-height: 1.6;
+    }
+
+    .footer-tagline {
+      margin: auto 0 0; padding-top: 35px; color: #b8d0c7;
+      font-size: 9px; letter-spacing: .05px;
+    }
+
+    /* RIGHT PANEL */
+    .login-panel {
+      position: relative; display: flex; flex-direction: column;
+      align-items: center; min-width: 0; padding: 0 8%; background: var(--paper);
+    }
+
+    .top-links {
+      position: absolute; top: 39px; right: 7.2%; display: flex;
+      align-items: center; gap: 17px; font-size: 9px;
+    }
+
+    .top-links span { color: var(--muted); }
+
+    .top-links a {
+      color: #006a58; font-weight: 650; text-decoration: none;
+    }
+
+    .top-links a:hover { text-decoration: underline; }
+
+    .login-content {
+      width: min(100%, 500px); margin-top: 107px;
+    }
+
+    .welcome-label {
+      color: #52776b; font-size: 30px; letter-spacing: 1.35px; font-weight: 600;
+    }
+
+    .login-title {
+      margin: 0px; color: #1c4139; font-size: 25px; line-height: 1.2;
+      letter-spacing: -.55px; font-weight: 300;
+    }
+
+    .login-subtitle {
+      margin: 8px 0 6px; color: #71847c; font-size: 25px; line-height: 1.5;
+      padding: 50px 190px 0px; position: relative;
+      
+    }
+
+    .role-prompt {
+      margin: 22px 0 0; color: #284d44; font-size: 9px; font-weight: 650;
+    }
+
+    .role-options {
+      display: grid; gap: 26px; margin-top: 10px;
+    }
+
+    .role-option {
+      min-height: 81px; display: flex; align-items: center; justify-content: center;
+      padding: 6px 38px; border: 0; border-radius: 9px; background: var(--pale); 
+      cursor: pointer; transition: background .18s ease, outline-color .18s ease;
+    }
+
+    .role-option span {
+      width: 100%; min-height: 70px; display: flex; align-items: center; 
+      justify-content: center; border: 1px solid #dce5de; border-radius: 7px;
+      background: var(--white); color: #557067; font-size: 20px;
+      transition: border-color .18s ease, color .18s ease;
+    }
+
+    .role-option[aria-pressed="true"] span {
+      color: #075f50; border-color: #cbded2; font-weight: 650;
+    }
+
+    .role-option:focus-visible {
+      outline: 3px solid #78b9a1; outline-offset: 3px;
+    }
+
+    .continue-button {
+      width: 100%; min-height: 40px; margin-top: 40px; border: 0;
+      border-radius: 6px; background: var(--button-green); color: #fff;
+      font: inherit; font-size: 20px; font-weight: 700;
+      cursor: pointer; transition: background .18s ease, transform .18s ease;
+    }
+
+    .continue-button:hover { background: #0f6253; }
+    .continue-button:active { transform: translateY(1px); }
+    .continue-button:focus-visible {
+      outline: 3px solid #8bc9b2; outline-offset: 3px;
+    }
+
+    .privacy-note {
+      position: absolute; bottom: 100px; display: flex;
+      align-items: center; gap: 8px; color: #84948c; font-size: 12px;
+    }
+
+    .privacy-note svg { 
+      width: 10px; height: 12px; stroke: currentColor; fill: none; stroke-width: 2.0;
+    }
+
+    @media (min-width: 1200px) {
+      .portal { grid-template-columns: 41.2% 58.8%; }
+      .intro-panel { padding-left: clamp(36px, 5vw, 70px); }
+    }
+
+    @media (max-width: 700px) {
+      body { padding: 0; background: var(--paper); }
+      .portal {
+        min-height: 100vh;
+        grid-template-columns: 1fr;
+        overflow: visible;
+      }
+      .intro-panel { padding: 32px 27px 28px; }
+      .clinic-name { font-size: 200px; }
+      .hero-title { max-width: 440px; font-size: 35px; }
+      .community-card { margin-top: 35px; }
+      .footer-tagline { margin-top: 28px; }
+      .login-panel { min-height: 650px; padding: 0 27px 90px; }
+      .top-links { top: 25px; right: 27px; }
+      .login-content { margin-top: 95px; width: min(100%, 380px); }
+      .role-options { margin-top: 48px; gap: 18px; }
+      .privacy-note { bottom: 27px; }
+    }
+
+    @media (max-width: 380px) {
+      .hero-title { font-size: 31px; }
+      .role-option { padding-inline: 22px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="portal">
+    <section class="intro-panel" aria-label="Clinic introduction">
+      <p class="eyebrow">YOU CLINIC PORTAL</p>
+      <h1 class="clinic-name">We Save Lives Community Clinic </h1>
+      <div class="short-rule" aria-hidden="true"></div>
+
+      <h2 class="hero-title">Caring for you.<br />Connected to<br />your community.</h2>
+      <p class="hero-copy">
+        A simple, secure place for patients and staff<br class="desktop-break" />
+        to stay connected to better care.
+      </p>
+
+      <article class="community-card">
+        <p class="eyebrow">YOUR CARE, ALL TOGETHER</p>
+        <h2>One community. One place.</h2>
+        <p>Access your clinic information and stay<br class="desktop-break" /> connected with the people who care for you.</p>
+      </article>
+
+      <p class="footer-tagline">Compassionate care. Stronger communities.</p>
+    </section>
+
+    <section class="login-panel" aria-label="Choose account type">
+      <nav class="top-links" aria-label="Help links">
+        <span>Need help?</span>
+        <a href="mailto:clinic@example.com">Contact clinic</a>
+      </nav>
+
+      <div class="login-content">
+        <div class="welcome-label">WELCOME TO YOUR CLINIC</div>
+        <h2 class="login-title">A healthier connection.</h2>
+        <p class="login-subtitle">Select user</p>
+
+        
+
+        <div class="role-options" role="group" aria-label="Select your account type">
+          <button class="role-option" type="button" data-role="patient" aria-pressed="true">
+            <span>Patient</span>
+          </button>
+          <button class="role-option" type="button" data-role="staff" aria-pressed="false">
+            <span>Staff</span>
+          </button>
+        </div>
+
+        <button class="continue-button" id="continueButton" type="button">CONTINUE</button>
+      </div>
+
+      <div class="privacy-note">
+        <svg viewBox="0 0 16 18" aria-hidden="true">
+          <rect x="3.5" y="7.5" width="9" height="8" rx="1.2"></rect>
+          <path d="M5.5 7.5V5.2a2.5 2.5 0 0 1 5 0v2.3"></path>
+        </svg>
+        <span>Your information is secured.</span>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const roleButtons = document.querySelectorAll(".role-option");
+    const continueButton = document.getElementById("continueButton");
+    const actionStatus = document.getElementById("actionStatus");
+    let selectedRole = null;
+
+    // Disable continue button initially
+    continueButton.disabled = true;
+
+    roleButtons.forEach((button) => {
+      button.addEventListener("click", (e) => {
+        e.preventDefault();
+        selectedRole = button.dataset.role;
+        roleButtons.forEach((option) => {
+          option.setAttribute(
+            "aria-pressed",
+            String(option.dataset.role === selectedRole)
+          );
+        });
+        continueButton.disabled = false;
+      });
+    });
+
+    continueButton.addEventListener("click", () => {
+      if (!selectedRole) return;
+      window.location.href = selectedRole === "patient"
+        ? "Patient Portal.html"
+        : "Staff Portal.html";
+    });
+  </script>
+</body>
+</html>
